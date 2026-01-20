@@ -156,14 +156,28 @@ async function downloadYouTubeAudio(youtubeUrl, outputPath = "/tmp/downloads") {
     // Download audio using yt-dlp with best audio quality
     console.log(`[Download] Starting yt-dlp download...`);
 
-    const downloadedFiles = await ytDlpWrap.execPromise([
+    // Check if cookies file exists
+    const cookiesPath = path.join(__dirname, '..', 'cookies.txt');
+    const hasCookies = fs.existsSync(cookiesPath);
+
+    const ytDlpArgs = [
       youtubeUrl,
       "-f", "bestaudio[ext=m4a]/bestaudio/best",
       "-o", outputTemplate,
       "--no-playlist",
       "--no-warnings",
       "--print", "after_move:filepath",
-    ]);
+    ];
+
+    // Add cookies if file exists
+    if (hasCookies) {
+      console.log(`[Download] Using cookies from: ${cookiesPath}`);
+      ytDlpArgs.push("--cookies", cookiesPath);
+    } else {
+      console.log(`[Download] No cookies file found, attempting without authentication`);
+    }
+
+    const downloadedFiles = await ytDlpWrap.execPromise(ytDlpArgs);
 
     console.log(`[Download] yt-dlp output:`, downloadedFiles);
 
