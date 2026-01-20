@@ -154,23 +154,47 @@ async function downloadYouTubeAudio(youtubeUrl, outputPath = "/tmp/downloads") {
     const outputTemplate = path.join(outputPath, filename);
 
     // Download audio using yt-dlp with best audio quality
+    console.log(`[Download] Starting yt-dlp download...`);
+
     const downloadedFiles = await ytDlpWrap.execPromise([
       youtubeUrl,
       "-f", "bestaudio[ext=m4a]/bestaudio/best",
       "-o", outputTemplate,
       "--no-playlist",
       "--no-warnings",
-      "--quiet",
-      "--progress",
+      "--print", "after_move:filepath",
     ]);
 
-    // Find the downloaded file
-    const files = fs.readdirSync(outputPath).filter(f => f.startsWith(sanitizedTitle));
-    if (files.length === 0) {
+    console.log(`[Download] yt-dlp output:`, downloadedFiles);
+
+    // Find the downloaded file - check all files in directory
+    const allFiles = fs.readdirSync(outputPath);
+    console.log(`[Download] Files in ${outputPath}:`, allFiles);
+
+    // Try to find file by video ID first (most reliable)
+    let matchedFile = allFiles.find(f => f.includes(videoId));
+
+    // Fallback: try by sanitized title
+    if (!matchedFile) {
+      matchedFile = allFiles.find(f => f.startsWith(sanitizedTitle));
+    }
+
+    // Fallback: just get the newest file
+    if (!matchedFile && allFiles.length > 0) {
+      const fileStats = allFiles.map(f => ({
+        name: f,
+        time: fs.statSync(path.join(outputPath, f)).mtime.getTime()
+      }));
+      fileStats.sort((a, b) => b.time - a.time);
+      matchedFile = fileStats[0].name;
+      console.log(`[Download] Using newest file: ${matchedFile}`);
+    }
+
+    if (!matchedFile) {
       throw new Error("Download completed but file not found");
     }
 
-    const filePath = path.join(outputPath, files[0]);
+    const filePath = path.join(outputPath, matchedFile);
     const stats = fs.statSync(filePath);
     const fileSize = stats.size;
 
