@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# YouTube cookies (sensitive)
+cookies.txt
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# PM2
+.pm2
+
+# Downloads (temporary files)
+downloads/
+/tmp/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
